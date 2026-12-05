@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+  SYSTEM_TEAM
+}
+
+enum Gender {
+  PUTRA
+  PUTRI
+  CAMPUR
+}
+
+enum FeedbackType {
+  CONFIRM_ACCURATE
+  REPORT_OUTDATED
+}
+
+enum FeedbackStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(STUDENT)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  listings     KosListing[]
+  reviews      KosReview[]
+  bookmarks    Bookmark[]
+  feedback     ListingFeedback[]
+  settings     SystemSettings[]
+  audits       AuditLog[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([expiresAt])
+}
+
+model KosListing {
+  id               String     @id @default(cuid())
+  name             String
+  description      String
+  address          String
+  distanceMeters   Int?
+  latitude         Float?
+  longitude        Float?
+  priceMonthly     Int
+  priceYearly      Int?
+  genderType       Gender
+  availableRooms   Int
+  ownerWhatsapp    String
+  utilities        Json
+  rules            Json
+  images           Json
+  lastVerifiedAt   DateTime?
+  createdByAdminId String
+  createdByAdmin   User       @relation(fields: [createdByAdminId], references: [id])
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  reviews          KosReview[]
+  bookmarks        Bookmark[]
+  feedback         ListingFeedback[]
+}
+
+model KosReview {
+  id             String     @id @default(cuid())
+  kosId          String
+  residentName   String
+  residentInfo   String
+  rating         Int
+  comment        String
+  addedByAdminId String
+  createdAt      DateTime   @default(now())
+  kos            KosListing @relation(fields: [kosId], references: [id], onDelete: Cascade)
+  addedByAdmin   User       @relation(fields: [addedByAdminId], references: [id])
+  @@index([kosId])
+}
+
+model Bookmark {
+  id        String     @id @default(cuid())
+  userId    String
+  kosId     String
+  createdAt DateTime   @default(now())
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kos       KosListing @relation(fields: [kosId], references: [id], onDelete: Cascade)
+  @@unique([userId, kosId])
+}
+
+model ListingFeedback {
+  id                String         @id @default(cuid())
+  kosId             String
+  submittedByUserId String?
+  type              FeedbackType
+  reason            String?
+  status            FeedbackStatus @default(OPEN)
+  createdAt         DateTime       @default(now())
+  kos               KosListing     @relation(fields: [kosId], references: [id], onDelete: Cascade)
+  submittedBy       User?          @relation(fields: [submittedByUserId], references: [id], onDelete: SetNull)
+  @@index([status, createdAt])
+}
+
+model SiteFeedback {
+  id          String   @id @default(cuid())
+  wasHelpful  Boolean
+  comment     String?
+  visitNumber Int
+  createdAt   DateTime @default(now())
+}
+
+model SystemSettings {
+  id                 Int      @id @default(1)
+  campusName         String
+  campusShortName    String
+  campusArea         String
+  campusLat          Float
+  campusLng          Float
+  staleThresholdDays Int      @default(30)
+  utilityTags        Json
+  ruleTags           Json
+  updatedById        String?
+  updatedBy          User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt          DateTime @updatedAt
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  actorId      String
+  action       String
+  targetEntity String
+  details      Json
+  createdAt    DateTime @default(now())
+  actor        User     @relation(fields: [actorId], references: [id])
+  @@index([createdAt])
+}
+
+model SeedState {
+  id Int @id
+}
