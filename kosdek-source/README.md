@@ -7,6 +7,7 @@ Kosdek is a mobile-first student boarding house finder for Universitas Universal
 Use Node.js 22 or newer.
 
 ```sh
+cd kosdek-source
 npm ci
 npm run dev
 ```
